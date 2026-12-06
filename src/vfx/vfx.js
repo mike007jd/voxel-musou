@@ -508,7 +508,7 @@ const AURA_FS = /* glsl */`
 export function makePool(scene, n, mat, now, { castShadow = false, fade = false, geo = new THREE.BoxGeometry(1, 1, 1), drag = 2.5, shrink = 1, near = null } = {}) {
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.frustumCulled = false;
+  mesh.frustumCulled = false; mesh.visible = false;
   mesh.castShadow = castShadow;
   mesh.setColorAt(0, _c.setRGB(1, 1, 1)); mesh.count = 0;
   scene.add(mesh);
@@ -545,7 +545,7 @@ export function makePool(scene, n, mat, now, { castShadow = false, fade = false,
     p.x[i] += p.vx[i] * dt; p.y[i] += p.vy[i] * dt; p.z[i] += p.vz[i] * dt;
     p.rot[i] += p.rv[i] * dt;
   }
-  p.clear = () => { p.life.fill(0); mesh.count = 0; };
+  p.clear = () => { p.life.fill(0); mesh.count = 0; mesh.visible = false; };
   p.update = () => {
     const f = now();
     let j = 0;
@@ -591,8 +591,12 @@ export function makePool(scene, n, mat, now, { castShadow = false, fade = false,
     // perf r5: live particles are packed from slot 0 (count = live). "Up to the last live slot" drew the whole ring once
     // it wrapped, dead slots included (C6: up to 1,400 debris clumps × 2 passes for ≈ 580 alive)
     mesh.count = j;
-    mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
-    if (fadeAttr) fadeAttr.needsUpdate = true;
+    mesh.visible = j > 0;
+    if (j > 0) {
+      mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, j * 16); mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.clearUpdateRanges(); mesh.instanceColor.addUpdateRange(0, j * 3); mesh.instanceColor.needsUpdate = true;
+      if (fadeAttr) { fadeAttr.clearUpdateRanges(); fadeAttr.addUpdateRange(0, j); fadeAttr.needsUpdate = true; }
+    }
   };
   return p;
 }
@@ -606,7 +610,7 @@ function makeQuadPool(scene, n, geo, vs, fs, premul = false) {
     blending: premul ? THREE.NormalBlending : THREE.AdditiveBlending, premultipliedAlpha: premul });
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.frustumCulled = false;
+  mesh.frustumCulled = false; mesh.visible = false;
   for (let i = 0; i < n; i++) { mesh.setMatrixAt(i, ZERO); mesh.setColorAt(i, _c.setRGB(1, 1, 1)); }
   scene.add(mesh);
   return { mesh, aF, n, next: 0 };
@@ -732,10 +736,13 @@ export function createVfx(scene, game, world) {
   const _ax = new THREE.Vector3(), _sd = new THREE.Vector3(), _st = new THREE.Vector3(), _0 = new THREE.Vector3();
   const updateBeams = () => {
     const f = now();
+    let dirty = false, live = 0;
     for (let i = 0; i < BN; i++) {
       if (!B.on[i]) continue;
+      dirty = true;
       const u = (f - B.t[i]) / 60 / B.dur[i];
       if (u >= 1) { B.on[i] = 0; beams.mesh.setMatrixAt(i, ZERO); continue; }
+      live++;
       if (u < 0) { beams.mesh.setMatrixAt(i, ZERO); continue; }
       let a0 = 0, a1 = 1, w = B.wid[i];
       if (B.kind[i] === STREAK) {                    // shoots out, tail catches up
@@ -759,7 +766,8 @@ export function createVfx(scene, game, world) {
       beams.mesh.setMatrixAt(i, _m.makeBasis(_sd, _0, _ax).setPosition(_st));
       beams.aF.array[i * 3] = u;
     }
-    beams.mesh.instanceMatrix.needsUpdate = true; beams.aF.needsUpdate = true;
+    beams.mesh.visible = live > 0;
+    if (dirty) { beams.mesh.instanceMatrix.needsUpdate = true; beams.aF.needsUpdate = true; }
   };
 
   // ---- star flashes (contact cores, charge glint). Slot 0 is the glint that tracks the spear tip.
@@ -776,17 +784,21 @@ export function createVfx(scene, game, world) {
   };
   const updateStars = () => {
     const f = now();
+    let dirty = false, live = 0;
     for (let i = 0; i < SN; i++) {
       if (!St.on[i]) continue;
+      dirty = true;
       const u = (f - St.t[i]) / 60 / St.dur[i];
       if (u >= 1) { St.on[i] = 0; stars.mesh.setMatrixAt(i, ZERO); continue; }
+      live++;
       if (i === 0) { St.x[0] = tipNow.x; St.y[0] = tipNow.y; St.z[0] = tipNow.z; }
       const s = St.size[i] * (i === 0 ? 0.6 + 0.4 * Math.sin(u * Math.PI) : stars.aF.array[i * 3 + 2] ? Math.min(1, 0.8 + u * 3)   // burst: full on the contact frame
         : Math.min(1, 0.45 + u * 4) * (1 - 0.3 * u));
       stars.mesh.setMatrixAt(i, _m.compose(_p.set(St.x[i], St.y[i] + ground(St.x[i], St.z[i]), St.z[i]), _q.identity(), _s.set(s, s, s)));
       stars.aF.array[i * 3] = i === 0 ? u * 0.6 : u;
     }
-    stars.mesh.instanceMatrix.needsUpdate = true; stars.aF.needsUpdate = true;
+    stars.mesh.visible = live > 0;
+    if (dirty) { stars.mesh.instanceMatrix.needsUpdate = true; stars.aF.needsUpdate = true; }
   };
 
   // ---- slash arc ribbon
@@ -1210,7 +1222,7 @@ export function createVfx(scene, game, world) {
     B.on.fill(0); St.on.fill(0); vfx.flash = 0; lastTick = -1; auraK = 0;
     for (const m of [...rings, ...cracks, ...walls]) m.visible = false;
     light.intensity = 0;
-    for (const q of [beams, stars]) { for (let i = 0; i < q.n; i++) q.mesh.setMatrixAt(i, ZERO); q.mesh.instanceMatrix.needsUpdate = true; }
+    for (const q of [beams, stars]) { q.mesh.visible = false; for (let i = 0; i < q.n; i++) q.mesh.setMatrixAt(i, ZERO); q.mesh.instanceMatrix.needsUpdate = true; }
   });
 
   // ---- per sim step: trail samples, thrust streaks per line-hitbox tick, lunge dust (reads sim, never writes it)
@@ -1336,7 +1348,11 @@ export function createVfx(scene, game, world) {
     for (const s of samples) { if (s.brk) { if (run.length) emitRun(); } else run.push(s); }
     if (run.length) emitRun();
     tgeo.setDrawRange(0, Math.max(0, (v / 2 - 1) * 6));
-    tgeo.attributes.position.needsUpdate = true; tgeo.attributes.aT.needsUpdate = true;
+    if (v > 0) {
+      const pos = tgeo.attributes.position, aT = tgeo.attributes.aT;
+      pos.clearUpdateRanges(); pos.addUpdateRange(0, v * 3); pos.needsUpdate = true;
+      aT.clearUpdateRanges(); aT.addUpdateRange(0, v * 4); aT.needsUpdate = true;
+    }
   }
 
   // ---- ambient embers: from the fires (world.fires: the loaded map's, read live), and drifting through the fight around the hero

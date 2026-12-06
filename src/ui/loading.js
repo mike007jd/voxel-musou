@@ -42,9 +42,9 @@ export function createLoading(el) {
     </section>
     <footer class="l-foot">
       <p class="l-tip"><span>心得</span><b></b><small></small></p>
-      <div class="l-prog"><p class="l-state"><b></b><small></small></p><div class="l-bar"><i></i></div></div>
+      <div class="l-prog"><p class="l-state"><b></b><small></small></p><div class="l-bar"><div class="l-fill"><i></i></div></div></div>
     </footer>`;
-  const $ = (s) => el.querySelector(s), bar = $('.l-bar i');
+  const $ = (s) => el.querySelector(s), bar = $('.l-bar');
   const state = (zh, en) => { $('.l-state b').textContent = zh; $('.l-state small').textContent = en; };
   return {
     enter(c) {
@@ -64,7 +64,7 @@ export function createLoading(el) {
     },
     exit() {},
     /** p 0..1 plus the stage's label: real set-up stages (main.js deploy). */
-    progress(p, zh, en) { bar.style.transform = `scaleX(${p})`; if (zh) state(zh, en); },
-    ready() { el.classList.add('ready'); state('出陣', 'To battle'); },
+    progress(p, zh, en) { bar.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(4)); if (zh) state(zh, en); },
+    ready() { bar.style.setProperty('--p', '1'); el.classList.add('ready'); state('出陣', 'To battle'); },
   };
 }

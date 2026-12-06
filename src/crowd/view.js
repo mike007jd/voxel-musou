@@ -739,9 +739,14 @@ export function createCrowdView(scene, game) {
         else write(i, s, (s === ST.IDLE ? 4 : 1) * dt);
       }
       for (const m of meshes) {
-        m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
-        if (m.geometry.attributes.aHit) m.geometry.attributes.aHit.needsUpdate = true;
-        m.visible = m.count > 0;                                                          // no empty draw calls
+        const cnt = m.count;
+        m.visible = cnt > 0;                                                          // no empty draw calls
+        if (cnt > 0) {
+          m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, cnt * 16); m.instanceMatrix.needsUpdate = true;
+          m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, cnt * 3); m.instanceColor.needsUpdate = true;
+          const ah = m.geometry.attributes.aHit;
+          if (ah) { ah.clearUpdateRanges(); ah.addUpdateRange(0, cnt * 3); ah.needsUpdate = true; }
+        }
       }
       for (const [p, m] of proxies) { p.count = m.count; p.visible = m.visible; }
     },
