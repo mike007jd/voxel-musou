@@ -88,7 +88,7 @@ export function createCrowd(game, grunts) {
     waveT: 0, tokensUsed: 0, strikeF: 0, gap: 0, graceF: 0, heroHp: 0, wavesOn: false, armyOn: false, engaged: 0, zMax: Infinity,   // zMax: story stage bound (waves); armyOn: spawnArmy fielded the free army
     alliesOn: false, allyT: 0, front: 0, kosAgo: [0, 0], cheerF: 0, allyKos: 0, allyLost: 0,   // allyKos / allyLost: duel KOs
   };
-  const head = new Int32Array(GRID * GRID), next = new Int32Array(T);
+  const head = new Int32Array(GRID * GRID).fill(-1), next = new Int32Array(T), touched = new Int32Array(T);
   const px = new Float64Array(T), pz = new Float64Array(T), sqAlive = new Int32Array(MAXSQ);
   let holdNear = false;
 
@@ -670,13 +670,14 @@ export function createCrowd(game, grunts) {
   }
 
   function separate(h) {
-    head.fill(-1);
+    let nTouched = 0;
     for (let i = 0; i < T; i++) {
       const s = c.st[i];
       if (s === ST.OFF || s === ST.DEAD || s === ST.DOWN || c.y[i] > 0.6) continue;
       const gx = Math.floor((c.x[i] + HALF) / CELL), gz = Math.floor((c.z[i] + HALF) / CELL);
       if (gx < 0 || gz < 0 || gx >= GRID || gz >= GRID) continue;
       const cell = gx + gz * GRID;
+      if (head[cell] === -1) touched[nTouched++] = cell;
       next[i] = head[cell]; head[cell] = i;
     }
     const R2 = CROWD.radius * 2, hr = CROWD.heroR + CROWD.radius;
@@ -701,6 +702,7 @@ export function createCrowd(game, grunts) {
       const dx = c.x[i] - h.x, dz = c.z[i] - h.z, d = Math.hypot(dx, dz);
       if (d < hr && !h.y) { const k = (hr - d) / (d || 1e-4); px[i] += dx * k; pz[i] += dz * k; }
     }
+    for (let k = 0; k < nTouched; k++) head[touched[k]] = -1;
     // every live body is clamped here, pushed or not: this runs after both movers of the step (the AI integrate above
     // and combat reactions(), which run first in main.js step()), so nobody walks, slides or is thrown through a
     // closed gate, the castle wall or a cliff (airborne bodies too: they stop at the fence instead of landing past it)

@@ -743,17 +743,23 @@
   .l-state { margin: 0 0 1rem; text-align: right; }
   .l-state b { font: 700 2.8rem/1 var(--brush); letter-spacing: .3rem; color: #efe0c2; }
   .l-state small { font: 600 max(13px, 1.3rem)/1 var(--sans); letter-spacing: .12em; margin-left: .8rem; color: #dccdb0; }
-  .l-bar { position: relative; height: 1.3rem; overflow: hidden; transform: skewX(-24deg); background: rgba(10,7,6,.85); box-shadow: 0 0 0 .1rem #8a6424; }
-  .l-bar i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); transition: transform .45s cubic-bezier(.3,0,.2,1);
-    background: repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 .2rem, transparent .2rem .6rem), linear-gradient(#fff2b8, #f2c14e 45%, #b8791c);
-    box-shadow: 0 0 .8rem rgba(255,200,80,.6); }
-  .l-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,250,230,.55), transparent);
-    animation: barSheen 1.3s linear infinite; }
+  .l-bar { position: relative; height: 1.3rem; overflow: hidden; transform: skewX(-24deg); background: rgba(10,7,6,.85); box-shadow: 0 0 0 .1rem #8a6424; --p: 0; }
+  .l-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); overflow: hidden;
+    transition: width .45s cubic-bezier(.3,0,.2,1); box-shadow: 0 0 .8rem rgba(255,200,80,.6); }
+  .l-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 40rem;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 .2rem, transparent .2rem .6rem), linear-gradient(#fff2b8, #f2c14e 45%, #b8791c); }
+  .l-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%;
+    background: linear-gradient(90deg, transparent, rgba(255,250,230,.65) 50%, transparent);
+    animation: barSheen 1.25s ease-in-out infinite; }
+  .l-fill::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: .35rem; z-index: 2;
+    background: linear-gradient(90deg, rgba(255,244,200,0), #fffbe6);
+    box-shadow: 0 0 .65rem .15rem rgba(255,220,120,.85); }
   #loading.ready .l-state b { color: #ffe3a0; text-shadow: 0 0 1.2rem rgba(255,190,60,.8); }
   #loading.ready .l-bar { box-shadow: 0 0 0 .1rem #ffe8a0, 0 0 1.4rem rgba(255,200,80,.8); }
+  #loading.ready .l-fill::before { opacity: 0; transition: opacity .25s; }
   #loading.in .l-name h1 { animation: nameIn .6s cubic-bezier(.3,0,.2,1) .12s both; }
   #loading.in :is(.l-ch, .l-en, .l-line, .l-foot) { animation: fadeIn .5s ease .25s both; }
-  @keyframes barSheen { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  @keyframes barSheen { from { transform: translateX(-108%); } to { transform: translateX(278%); } }
   #result .ui-foot { left: 8vw; right: 6rem; pointer-events: none; }
 
   /* story lane: #prologue / #result styles */

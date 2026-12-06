@@ -110,6 +110,11 @@ export function createHud(root, game, camera) {
   const defI = $('.h-def .bar i'), defE = $('.h-def .bar em');
   const moraleI = $('.morale i'), [moraleA, moraleF] = $$('.morale span'), mapEl = $('.h-map');
   const mapCv = $('.h-map canvas'), map = mapCv.getContext('2d');
+  const coneGrad = map.createRadialGradient(100, 100, 0, 100, 100, 70);
+  coneGrad.addColorStop(0, 'rgba(200,240,255,0.3)'); coneGrad.addColorStop(1, 'rgba(200,240,255,0)');
+  let viewW = root.clientWidth || innerWidth, viewH = root.clientHeight || innerHeight;
+  let sizeDirty = true, dlgDirty = false, bossDirty = true, dlgRight = 0, dlgBot = 0, bossL = 0, bossR = 0;
+  addEventListener('resize', () => { sizeDirty = true; dlgDirty = true; bossDirty = true; });
   const offName = (i) => game.crowd.offName[i - game.crowd.grunts] || { zh: '敵將', en: 'OFFICER' };
   const cap = (en) => en.replace(/\b(\w)(\w*)/g, (m, a, b) => a + b.toLowerCase());
   const boss = $('.h-boss'), bossB = $('.h-boss b'), bossSeal = $('.h-boss .seal'), bossS = $('.h-boss span');
@@ -162,11 +167,13 @@ export function createHud(root, game, camera) {
   const say = (zh, en, dur = 300, speaker = game.hero.char.name, portrait = game.hero.char.id, side = 'shu') => {
     S.dlg = { zh, en, f: game.frame, dur };
     text(dlgN, speaker.zh); text(dlgE, speaker.en.toUpperCase());
+    text(dlgP, zh); text(dlgS, en);
     const seal = portrait.seal;
     if (!seal) paintPortrait(dlgCv, CHARS[portrait] || NPCS[portrait]);
     set(dlgCv, 'display', seal ? 'none' : '');
     set(dlgSeal, 'display', seal ? 'block' : 'none'); if (seal) text(dlgSeal, seal);
     dlg.classList.toggle('wei', side === 'wei');
+    dlgDirty = true;
   };
   on('story:say', (e) => say(e.zh, e.en, e.dur ?? 300, e.speaker, e.portrait, e.side));
   on('story:banner', (e) => banner(e.html, e.en, e.dur ?? 150, !!e.big, e.big ? 2 : 1));
@@ -217,7 +224,11 @@ export function createHud(root, game, camera) {
   return {
     update() {
       const h = game.hero, f = game.frame, c = game.crowd, { foe, ally } = game.army;
-      const W = root.clientWidth, H = root.clientHeight;
+      // batch layout reads before style mutations to avoid per-frame forced synchronous reflows
+      if (sizeDirty && root.clientWidth) { viewW = root.clientWidth; viewH = root.clientHeight; sizeDirty = false; }
+      const W = viewW, H = viewH, rem = H / 72;
+      if (dlgDirty && dlg.offsetWidth) { dlgRight = dlg.offsetLeft + dlg.offsetWidth - 4 * rem; dlgBot = dlg.offsetTop + dlg.offsetHeight + rem; dlgDirty = false; }
+      if (bossDirty && boss.offsetWidth) { bossL = boss.offsetLeft; bossR = bossL + boss.offsetWidth; bossDirty = false; }
       const df = Math.max(0, f - S.lastF); S.lastF = f;
       const inMusou = h.state === 'musou';
 
@@ -407,12 +418,12 @@ export function createHud(root, game, camera) {
       // bar, the intro card, the dialogue and the minimap (it slides left of the map instead of vanishing) — and when it
       // has to leave the ▼▼, a thin leader ties it back to the officer. Overlapping bodies stack: the lowest (nearest)
       // keeps its spot, the next lifts above it, or slides beside it when there is no room above.
-      const rem = H / 72, tags = [];
+      const tags = [];
       let clash = false;
       const mapL = W * 0.976 - 22.5 * rem, mapB = (dp ? 32 : 26) * rem;   // + the defend bar under the minimap
       const zones = [], bossOn = !!ba && !inMusou;                        // [right edge, bottom] of top-left HUD blocks
       if (tg >= 0 && introA < 0.5) zones.push([2.6 * rem + W * 0.36 + 2 * rem, 8.5 * rem]);
-      if (dlgA > 0) zones.push([dlg.offsetLeft + dlg.offsetWidth - 4 * rem, dlg.offsetTop + dlg.offsetHeight + rem]);   // minus the fade tail
+      if (dlgA > 0) zones.push([dlgRight, dlgBot]);   // minus the fade tail
       const place = (o) => {                                              // keep a body inside the free screen area
         o.bx = Math.max(o.tw / 2 + rem, Math.min(W - o.tw / 2 - rem, o.bx));
         if (o.bx + o.tw / 2 > mapL && o.by - o.th < mapB) o.bx = mapL - o.tw / 2 - 0.5 * rem;
@@ -421,7 +432,7 @@ export function createHud(root, game, camera) {
           if (o.bx - o.tw / 2 >= r) continue;                             // body onto the officer: then beside it
           if (bt + o.th > o.ay - o.mkH + rem) o.bx = r + o.tw / 2 + 0.5 * rem; else top = Math.max(top, bt);
         }
-        if (bossOn && o.bx + o.tw / 2 > boss.offsetLeft && o.bx - o.tw / 2 < boss.offsetLeft + boss.offsetWidth) top = Math.max(top, 8 * rem);   // under the boss bar
+        if (bossOn && o.bx + o.tw / 2 > bossL && o.bx - o.tw / 2 < bossR) top = Math.max(top, 8 * rem);   // under the boss bar
         o.by = Math.min(H * 0.8, Math.max(o.by, top + o.th));
         return top;
       };
@@ -550,9 +561,7 @@ export function createHud(root, game, camera) {
       }
       map.globalAlpha = 1;
       const cy = game.cam.yaw;
-      const cone = map.createRadialGradient(100, 100, 0, 100, 100, 70);
-      cone.addColorStop(0, 'rgba(200,240,255,0.3)'); cone.addColorStop(1, 'rgba(200,240,255,0)');
-      map.fillStyle = cone;
+      map.fillStyle = coneGrad;
       map.beginPath(); map.moveTo(100, 100); map.arc(100, 100, 70, -Math.PI / 2 - cy - 0.5, -Math.PI / 2 - cy + 0.5); map.fill();
       const dots = (from, to, color) => {                            // soldiers [from, to) as 3 px dots
         map.fillStyle = color;

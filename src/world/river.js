@@ -344,8 +344,9 @@ export function createRiver(root) {
         const sz = dp[o + 6];
         drops.setMatrixAt(i, mt.makeScale(sz, sz * 1.6, sz).setPosition(dp[o], dp[o + 1], dp[o + 2]));
       }
+      const wasVis = drops.visible;
       drops.visible = live > 0;                                                // no draw call while the river is calm
-      drops.instanceMatrix.needsUpdate = true;
+      if (live > 0 || wasVis) drops.instanceMatrix.needsUpdate = true;
     },
   };
 }
