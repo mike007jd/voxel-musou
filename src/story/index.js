@@ -150,8 +150,9 @@ export function createStory(game) {
 
   st.reset = ({ mode = 'free', char = 'zhaoyun', ch } = {}) => {
     C = mode === 'free' ? null : chapter(ch);
+    // sayUntil: a line of dialogue takes the HUD's intro card away, so the first one waits out the card's 180 frames
     Object.assign(S, { mode, char, ally: C?.CH.ally?.[char], t: 0, done: false, maxChain: 0,
-      downT: -1, final: null, dmg: 0, beat: 0, beatT: 0, koBase: 0, off: {}, want: {}, dead: {}, q: [], sayUntil: 0, limit: Infinity, back: -Infinity,
+      downT: -1, final: null, dmg: 0, beat: 0, beatT: 0, koBase: 0, off: {}, want: {}, dead: {}, q: [], sayUntil: 180, limit: Infinity, back: -Infinity,
       nag: null, nagT: -999, mBase: 0.4, won: -1, go: null, timerEnd: -1, fail: null, reason: null, def: null, buffEnd: Infinity });
     const c = game.crowd, h = game.hero;
     game.timeScale = 1;

@@ -85,7 +85,7 @@ if (process.argv.includes('--defense') || process.argv.includes('--altar')) {
 function fixture(ch, char, options = {}) {
   world.loadMap(MAPS[ch]);
   const hero = { ...world.spawnPoint('story'), hp: 400, hpMax: 400, kos: 0, combo: 0, vz: 0, iframes: 0, dead: false };
-  const actors = new Map(), officers = [], seen = { objectives: [], banners: [], lines: [], sets: [], actors: [], end: null };
+  const actors = new Map(), officers = [], seen = { objectives: [], banners: [], lines: [], firstLine: null, sets: [], actors: [], end: null };
   const game = { hero, frame: 0, diff: difficulty.DIFFS[1], timeScale: 1 };
   game.crowd = { N: 0, x: [], z: [], st: [], hp: [], hpMax: [], allyKos: 0, allyLost: 0,
     spawnAllies() {}, setAllies() {}, spawnArmy() {}, setWaves() {}, retire() {}, spawnSquad() {},
@@ -109,7 +109,7 @@ function fixture(ch, char, options = {}) {
   const [story, off] = collect(() => {
     on('story:objective', (e) => seen.objectives.push({ ...e, frame: game.frame }));
     on('story:banner', (e) => seen.banners.push(e.html));
-    on('story:say', (e) => seen.lines.push(e.zh));
+    on('story:say', (e) => { seen.firstLine ??= game.frame; seen.lines.push(e.zh); });
     on('story:set', (e) => seen.sets.push(e.id));
     on('story:end', (e) => { seen.end = e; });
     return createStory(game);
@@ -155,6 +155,7 @@ function run(ch, char, options) {
 
 for (const C of CHAPTERS) for (const char of C.CH.heroes) {
   const s = run(C.CH.id, char);
+  assert(s.firstLine >= 180, `${C.CH.id}/${char}: the first line must leave the intro card its 180 frames, came at ${s.firstLine}`);
   if (C.CH.id === 'hulao') {
     assert.equal(s.actors.filter((a) => a.role === 'ally').length, 2, `the other two brothers must join ${char}`);
     if (char === 'guanyu') assert(s.banners.some((b) => b.includes('溫酒斬華雄')), 'warm-wine branch must fire');
