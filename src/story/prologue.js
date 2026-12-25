@@ -132,6 +132,10 @@ export function createPrologue(el, flow) {
 
   let built = null;                                          // chapter id whose map + stamp are in the DOM
   return {
+    phone(action) {
+      if (action === 'ok') { down(); up(); }
+      if (action === 'back') { if (phase === 'cards') stamp(); else if (phase === 'stamp') go(); }
+    },
     enter(c) {
       ctx = c; phase = 'cards'; holdT0 = 0; stampAt = 0;
       const C = chapter(c.ch), { CH } = C;

@@ -46,11 +46,13 @@ import { CHAPTERS, chapter } from './story/chapters.js';
 import { createTitle, CONTROLS } from './ui/title.js';
 import { createSelect } from './ui/select.js';
 import { createLoading } from './ui/loading.js';
-import { inkWipe, inkBoot, wiping, createNav, sfx, replay } from './ui/menu.js';
+import { inkWipe, inkBoot, wiping, createNav, phoneNav, sfx, replay } from './ui/menu.js';
 import { createPrologue } from './story/prologue.js';
 import { createResult } from './story/result.js';
 import { difficulty } from './core/difficulty.js';
 import { record } from './core/progress.js';
+import { createPhoneInput } from './core/phone.js';
+import { setupPhone } from './ui/phone.js';
 
 const params = new URLSearchParams(location.search);
 const ENEMIES = Math.max(0, Math.min(2000, params.get('enemies') ? Number(params.get('enemies')) | 0 : 300));
@@ -74,7 +76,12 @@ game.actors = createActors(game);                 // hero-model NPCs: the boss, 
 game.pickups = createPickups(game);               // 肉包 heals dropped by officers / every 40th grunt
 game.musou = game.hero.kit.createMusou(game);     // the character's Musou (rebuilt with the kit in startBattle)
 game.story = createStory(game);
-const input = createInput();
+const phone = document.body.hasAttribute('data-phone') ? createPhoneInput((action, direction) => {
+  if (action === 'pause') setPaused(true);
+  else if (state === 'prologue') screens.prologue.phone(action);
+  else phoneNav(action, direction);
+}) : null;
+const input = createInput(phone);
 
 // ---- render side
 let crowdView = createCrowdView(scene, game);          // rebuilt when the battle's army pair changes (startBattle)
@@ -189,6 +196,7 @@ const mOk = () => {
 };
 const mNav = createNav({ move: (d) => { mFocus(mCur + d); sfx('move'); }, ok: mOk, back: () => setPaused(false) });
 const setPaused = (v) => {
+  controller?.screen(v ? 'pause' : state);
   paused = v; menu.hidden = !v; hudEl.hidden = v; input.sample();   // sample(): drop keys pressed on the menu
   if (v) { mFocus(0); armQuit(false); mNav.start(); } else mNav.stop();
 };
@@ -253,6 +261,10 @@ async function deploy(c) {
   if (state !== 'loading') return;
   inkWipe(() => flow.go(c.mode === 'story' && !c.retry ? 'prologue' : 'battle', c));
 }
+const controller = phone ? setupPhone(phone, () => {
+  if (state === 'battle' && !paused) setPaused(true);
+}) : null;
+
 const screens = {
   title: createTitle($('title'), flow), select: createSelect($('select'), flow), loading: createLoading($('loading')),
   prologue: createPrologue($('prologue'), flow), result: createResult($('result'), flow),

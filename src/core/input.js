@@ -27,7 +27,7 @@ const LOOK = {
   padYaw: 2.8, padPitch: 1.3, padEase: 0.3, padDead: 0.18,   // right stick: max rad/s, per-step easing, radial deadzone
 };
 
-export function createInput() {
+export function createInput(phone) {
   const dev = { held: {}, latch: {}, keys: new Set(), lookX: 0, lookY: 0, pad: {}, keyT: 0, padYaw: 0, padPitch: 0 };
   const out = { mx: 0, my: 0, orbit: 0, tilt: 0, pressed: {}, held: {} };
   const canvas = document.getElementById('c'), menu = document.getElementById('menu');
@@ -123,9 +123,10 @@ export function createInput() {
       out.held[a] = !!dev.held[a];
       dev.latch[a] = false;
     }
-    const len = Math.hypot(mx, my);
-    if (len > 1) { mx /= len; my /= len; }
     out.mx = mx; out.my = my; out.orbit = orbit; out.tilt = tilt;
+    if (live()) phone?.sample(out);
+    const len = Math.hypot(out.mx, out.my);
+    if (len > 1) { out.mx /= len; out.my /= len; }
     return out;
   }
 

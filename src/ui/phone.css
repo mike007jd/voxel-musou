@@ -1,0 +1,14 @@
+#phone, #pair, #pair button {
+  color: #ffe3a1; background: #211b17f5; border: 1px solid #b99857;
+  font: 600 15px/1.45 Georgia, serif; letter-spacing: .04em; padding: 9px 16px;
+}
+#phone, #pair button { cursor: pointer; }
+#phone { position: fixed; top: 14px; right: 16px; z-index: 9; }
+#phone:hover, #pair button:hover, #pair .connect { background: #812c20; color: white; }
+#pair { width: min(400px, 85vw); padding: 22px; text-align: center; box-shadow: 0 8px 38px #0009; }
+#pair::backdrop { background: #100b08a8; }
+#pair h2 { font-size: 23px; margin: 0 0 8px; }
+#pair p { color: #efe7d7; font: 15px/1.5 sans-serif; letter-spacing: 0; }
+#pair img { width: min(240px, 38vh, 65vw); margin: 12px auto 0; background: white; }
+#pair b { display: block; font-size: 21px; letter-spacing: .12em; margin-bottom: 16px; }
+#pair a { color: inherit; margin-right: 10px; }

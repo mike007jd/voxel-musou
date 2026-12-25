@@ -6,3 +6,5 @@
 .env*
 scratch/
 .claude/
+/vendor/controller-plus/
+/phone.html

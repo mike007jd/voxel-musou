@@ -43,6 +43,10 @@ export function sfx(kind) { const c = actx(); if (c) for (const v of SFX[kind]) 
 // ---------------------------------------------------------------- menu input
 const KEYS = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1, ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyJ']), BACK = new Set(['Escape', 'Backspace', 'KeyK']);
+
+let activeNav;
+export function phoneNav(action, direction) { activeNav?.[action](direction); }
+
 /**
  * Keyboard + gamepad menu driver, active between start() and stop(). cb: { move(±1), ok(), back() }.
  * Gamepad: d-pad / left stick (repeat 350 ms, then 120 ms), A / Start = ok, B = back. Buttons already held at start()
@@ -75,14 +79,14 @@ export function createNav(cb) {
   addEventListener('keydown', key);
   return {
     start() {
-      on = true; rep = 0; held = {};
+      activeNav = cb; on = true; rep = 0; held = {};
       const p = navigator.getGamepads ? navigator.getGamepads()[0] : null;
       if (p) p.buttons.forEach((q, i) => { held[i] = q.pressed ? true : false; });   // true = wait for release
       for (const i of [0, 1, 9]) if (held[i] === undefined) held[i] = false;
       if (p && (Math.abs(p.axes[1] || 0) > 0.5 || Math.abs(p.axes[0] || 0) > 0.5)) { rep = (p.axes[1] || p.axes[0]) < 0 ? -1 : 1; repT = Infinity; }   // stick held: wait for release
       raf = requestAnimationFrame(poll);
     },
-    stop() { on = false; cancelAnimationFrame(raf); },
+    stop() { if (activeNav === cb) activeNav = null; on = false; cancelAnimationFrame(raf); },
   };
 }
 
