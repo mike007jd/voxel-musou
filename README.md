@@ -159,6 +159,27 @@ python3 -m http.server 8000
 
 Then open [localhost:8000](http://localhost:8000). Requires a WebGL2 browser; a desktop GPU is recommended. Sound starts on the first key press or click.
 
+### Optional phone controller · 手機遊玩
+
+The normal entry stays local. To make a second entry with phone pairing, run from the game root (Git and Node 22.15+):
+
+```sh
+git clone --depth 1 --branch v0.40.0 https://github.com/controller-plus/sdk.git ../controller-plus-sdk
+node checks/phone-build.mjs ../controller-plus-sdk
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [phone.html](http://127.0.0.1:8000/phone.html). Choose **手機遊玩 · Phone → 連線 · Connect**, then scan with a phone browser or enter the displayed code at controller.plus. No install or signup. Anyone with the invitation can take the single free seat, so keep it private. Turn the phone sideways and use **Gamepad → Layout → Auto**. Look for **P1 Gold Phone**. Existing local controls still drive the same officer.
+
+- D-pad selects, Confirm wakes the title and accepts, Back returns. Next advances story cards and Skip skips them.
+- Left stick moves, right aims, L or Select recenters, R dodges. Tap Attack then Charge for a finisher. Hold Charge to aim with Huang Zhong. Musou needs a full segment.
+- Start pauses. Resume with the phone or use the local menu. Confirm the selected result action to retry a defeat. To connect again or disconnect, use the top-right button on menus, including pause (Esc).
+- A drop releases the phone and pauses a running battle. Reconnect in the same phone browser tab while the seat is reserved (normally five minutes). Closing the game ends the room. Reloading loses an unsaved battle.
+
+**Trust and deployment.** The helper checks out no code and runs no SDK scripts. It reads Git objects at `e0f534255a4457a3ae4babc0a3939e61003eb775` and writes ignored `phone.html` and `vendor/controller-plus/`. Rebuild after changing the entry page. Serve the generated files alongside the game, including the separate **Controller+ SDK Integration License v0.1** in `vendor/controller-plus/LICENSE.md` (All Blue LLC, source available). The game's MIT license does not cover the SDK. To disable, serve the normal index and omit both generated paths.
+
+Only Connect loads the same-origin `vendor/controller-plus/src/relay-host.mjs` and its relative imports, with the page's privileges. The external service at `https://controller.plus` creates the room (game ID/name, seat limit, browser origin), supplies the invitation, socket and phone page, and can see connection metadata, the phone nickname, inputs and controller layouts including the current screen type. Use a nickname. The service controls the remote phone page and its own usage counts. The game sends no saves, score, combat state, account data or custom analytics. No peer links, relay discovery or SDK gamepad polling. Local controls work without a connection.
+
 ## Controls
 
 Keyboard and mouse, or a gamepad.
@@ -245,6 +266,7 @@ The repository includes checks that can be run explicitly with **Node 22.15+**; 
 
 | Command | Scope |
 | --- | --- |
+| `node checks/phone.mjs` | Phone input, mixed local controls and layout changes (no SDK required) |
 | `node checks/campaign.mjs` | Chapter scripting, progression, difficulty and records regressions |
 | `node checks/campaign-walk.mjs [chapter] [hero]` | Campaign routes through the real simulation, with invulnerability and boosted damage for traversal |
 | `node checks/trials.mjs` | Trial scripting, victory / defeat conditions and S-rank gates |
